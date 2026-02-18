@@ -1,9 +1,10 @@
-import express from "express";
+import cors from "cors";
 import dotenv from "dotenv";
+import express from "express";
 import connectDB from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js";
-import cors from "cors";
 import plantRoutes from "./routes/plantRoutes.js";
+
 dotenv.config();
 connectDB();
 
@@ -27,6 +28,12 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 5000;
+
+// =================================================================
+// CHECK KARNE KE LIYE YEH LINE ADD KI GAYI HAI
+console.log("✅ Server starting... API Key Loaded:", process.env.GEMINI_API_KEY);
+// =================================================================
+
 app.listen(PORT, () =>
   console.log(`🚀 Server running on http://localhost:${PORT}`)
 );

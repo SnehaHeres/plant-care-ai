@@ -1,7 +1,55 @@
-import Plant from "../models/Plant.js";
+import { GoogleGenerativeAI } from "@google/generative-ai";
+import dotenv from "dotenv";
 import asyncHandler from "express-async-handler";
+import Plant from "../models/Plant.js";
 
-// Helper: calculate next watering date
+dotenv.config();
+
+// =================================================================
+// 🤖 PLANT BOT FUNCTION — FIXED & UPDATED FOR GEMINI v1
+// =================================================================
+export const getPlantBotResponse = asyncHandler(async (req, res) => {
+  console.log("🤖 Plant Bot function called. Is API Key available here?:", process.env.API_KEY);
+
+  const { prompt } = req.body;
+
+  if (!prompt) {
+    res.status(400);
+    throw new Error("Please provide a prompt for the Plant Bot.");
+  }
+
+  try {
+    // ✅ Initialize Gemini with your API key (from .env)
+    const genAI = new GoogleGenerativeAI(process.env.API_KEY);
+
+    // ✅ Use correct model (v1 endpoint supported)
+    const model = genAI.getGenerativeModel({ model: "gemini-1.5-pro-latest" });
+
+    const fullPrompt = `
+    You are a helpful assistant named Plant Bot.
+    Provide clear, concise and practical advice about plants.
+    Question: ${prompt}
+    `;
+
+    // ✅ Generate AI response
+    const result = await model.generateContent(fullPrompt);
+    const responseText = result.response.text();
+
+    res.json({ reply: responseText });
+
+  } catch (error) {
+    console.error("🔴 AI Request Failed:", error);
+    res.status(500).json({
+      error: "AI Request Failed",
+      details: error.message,
+    });
+  }
+});
+
+
+// =================================================================
+// 🌿 HELPER FUNCTION: Calculate next watering date
+// =================================================================
 const calculateNextWatering = (lastWatered, frequency) => {
   if (!lastWatered || !frequency) return null;
   const nextDate = new Date(lastWatered);
@@ -9,9 +57,12 @@ const calculateNextWatering = (lastWatered, frequency) => {
   return nextDate;
 };
 
-// @desc    Add new plant
-// @route   POST /api/plants
-// @access  Private
+
+// =================================================================
+// 🌱 ADD NEW PLANT
+// @route     POST /api/plants
+// @access    Private
+// =================================================================
 export const addPlant = asyncHandler(async (req, res) => {
   const {
     name,
@@ -45,7 +96,6 @@ export const addPlant = asyncHandler(async (req, res) => {
     reminderEnabled,
   });
 
-  // Auto-calc next watering
   if (plant.lastWatered && plant.wateringFrequency) {
     plant.nextWatering = calculateNextWatering(
       plant.lastWatered,
@@ -57,9 +107,12 @@ export const addPlant = asyncHandler(async (req, res) => {
   res.status(201).json(createdPlant);
 });
 
-// @desc    Get all plants with pagination & reminder
-// @route   GET /api/plants
-// @access  Private
+
+// =================================================================
+// 🌿 GET ALL PLANTS
+// @route     GET /api/plants
+// @access    Private
+// =================================================================
 export const getPlants = asyncHandler(async (req, res) => {
   const pageSize = 10;
   const page = Number(req.query.pageNumber) || 1;
@@ -75,7 +128,6 @@ export const getPlants = asyncHandler(async (req, res) => {
     .skip(pageSize * (page - 1))
     .sort({ createdAt: -1 });
 
-  // Add watering reminders
   plants = plants.map((plant) => {
     let reminder = null;
     if (plant.nextWatering) {
@@ -102,9 +154,12 @@ export const getPlants = asyncHandler(async (req, res) => {
   });
 });
 
-// @desc    Get single plant
-// @route   GET /api/plants/:id
-// @access  Private
+
+// =================================================================
+// 🌼 GET SINGLE PLANT
+// @route     GET /api/plants/:id
+// @access    Private
+// =================================================================
 export const getPlantById = asyncHandler(async (req, res) => {
   const plant = await Plant.findById(req.params.id);
 
@@ -116,9 +171,12 @@ export const getPlantById = asyncHandler(async (req, res) => {
   res.json(plant);
 });
 
-// @desc    Update plant
-// @route   PUT /api/plants/:id
-// @access  Private
+
+// =================================================================
+// 🌻 UPDATE PLANT
+// @route     PUT /api/plants/:id
+// @access    Private
+// =================================================================
 export const updatePlant = asyncHandler(async (req, res) => {
   const plant = await Plant.findById(req.params.id);
 
@@ -153,7 +211,6 @@ export const updatePlant = asyncHandler(async (req, res) => {
   if (reminderEnabled !== undefined) plant.reminderEnabled = reminderEnabled;
   if (favourite !== undefined) plant.favourite = favourite;
 
-  // Recalculate next watering
   if (plant.lastWatered && plant.wateringFrequency) {
     plant.nextWatering = calculateNextWatering(
       plant.lastWatered,
@@ -165,9 +222,12 @@ export const updatePlant = asyncHandler(async (req, res) => {
   res.json(updatedPlant);
 });
 
-// @desc    Delete plant
-// @route   DELETE /api/plants/:id
-// @access  Private
+
+// =================================================================
+// 🍃 DELETE PLANT
+// @route     DELETE /api/plants/:id
+// @access    Private
+// =================================================================
 export const deletePlant = asyncHandler(async (req, res) => {
   const plant = await Plant.findById(req.params.id);
 
@@ -180,9 +240,12 @@ export const deletePlant = asyncHandler(async (req, res) => {
   res.json({ message: "Plant removed" });
 });
 
-// @desc    Toggle favourite
-// @route   PATCH /api/plants/:id/favourite
-// @access  Private
+
+// =================================================================
+// 🌸 TOGGLE FAVOURITE
+// @route     PATCH /api/plants/:id/favourite
+// @access    Private
+// =================================================================
 export const toggleFavourite = asyncHandler(async (req, res) => {
   const plant = await Plant.findById(req.params.id);
 
