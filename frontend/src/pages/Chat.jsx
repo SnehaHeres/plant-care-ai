@@ -22,7 +22,7 @@ async function askPlantBot(prompt, token) {
       const errorData = await response.json();
       // API key galat hone par server se yeh message aayega
       if (errorData.message.includes("API key not valid")) {
-         throw new Error("API key not valid. Please pass a valid API key.");
+          throw new Error("API key not valid. Please pass a valid API key.");
       }
       throw new Error(errorData.message || 'Something went wrong on the server');
     }

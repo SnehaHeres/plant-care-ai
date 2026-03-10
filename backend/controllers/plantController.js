@@ -1,4 +1,4 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
 import asyncHandler from "express-async-handler";
 import Plant from "../models/Plant.js";
@@ -6,10 +6,9 @@ import Plant from "../models/Plant.js";
 dotenv.config();
 
 // =================================================================
-// 🤖 PLANT BOT FUNCTION — FIXED & UPDATED FOR GEMINI v1
+// 🤖 PLANT BOT FUNCTION — UPDATED WITH LATEST @google/genai SDK
 // =================================================================
 export const getPlantBotResponse = asyncHandler(async (req, res) => {
-  console.log("🤖 Plant Bot function called. Is API Key available here?:", process.env.API_KEY);
 
   const { prompt } = req.body;
 
@@ -19,21 +18,21 @@ export const getPlantBotResponse = asyncHandler(async (req, res) => {
   }
 
   try {
-    // ✅ Initialize Gemini with your API key (from .env)
-    const genAI = new GoogleGenerativeAI(process.env.API_KEY);
+    // ✅ Initialize Gemini with latest SDK (supports both API_KEY and GEMINI_API_KEY)
+    const ai = new GoogleGenAI({
+      apiKey: process.env.GEMINI_API_KEY || process.env.API_KEY
+    });
 
-    // ✅ Use correct model (v1 endpoint supported)
-    const model = genAI.getGenerativeModel({ model: "gemini-1.5-pro-latest" });
-
-    const fullPrompt = `
-    You are a helpful assistant named Plant Bot.
-    Provide clear, concise and practical advice about plants.
-    Question: ${prompt}
-    `;
-
-    // ✅ Generate AI response
-    const result = await model.generateContent(fullPrompt);
-    const responseText = result.response.text();
+    // ✅ Use gemini-2.5-flash model (best price-performance for chat)
+    const response = await ai.models.generateContent({
+      model: "gemini-2.5-flash",
+      contents: `You are a helpful assistant named Plant Bot.
+Provide clear, concise and practical advice about plants.
+Question: ${prompt}`
+    });
+    
+    console.log("✅ AI Response received successfully");
+    const responseText = response.text;
 
     res.json({ reply: responseText });
 
